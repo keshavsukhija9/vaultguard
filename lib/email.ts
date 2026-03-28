@@ -1,6 +1,12 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+function getResend() {
+  const key = process.env.RESEND_API_KEY?.trim();
+  if (!key) {
+    return null;
+  }
+  return new Resend(key);
+}
 
 export async function sendReleaseEmail({
   to,
@@ -14,6 +20,14 @@ export async function sendReleaseEmail({
   expiresAt: string;
 }) {
   try {
+    const resend = getResend();
+    if (!resend) {
+      return {
+        success: false as const,
+        error: "RESEND_API_KEY is not configured",
+      };
+    }
+
     const from =
       process.env.RESEND_FROM ?? "VaultGuard <onboarding@resend.dev>";
     const { data, error } = await resend.emails.send({

@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "supabase:link": "npx supabase@latest link --project-ref vqlmudnruyiphpnseuth"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
