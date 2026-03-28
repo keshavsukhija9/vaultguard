@@ -1,8 +1,13 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
-export async function POST() {
-  const res = NextResponse.json({ ok: true });
-  res.cookies.delete("vaultguard_mock");
-  res.cookies.delete("vaultguard_mock_email");
+const MOCK_COOKIE = "vaultguard_mock";
+const MOCK_EMAIL_COOKIE = "vaultguard_mock_email";
+
+/** Form POST from AppShell — redirect home after clearing mock session cookies. */
+export async function POST(request: NextRequest) {
+  const url = new URL("/", request.nextUrl.origin);
+  const res = NextResponse.redirect(url);
+  res.cookies.delete(MOCK_COOKIE);
+  res.cookies.delete(MOCK_EMAIL_COOKIE);
   return res;
 }

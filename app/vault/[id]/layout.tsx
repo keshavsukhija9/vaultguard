@@ -5,6 +5,12 @@ import { getMockUser } from "@/lib/mock/session";
 import { createClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
 
+function isLikelyUuid(id: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    id,
+  );
+}
+
 export default async function VaultDetailLayout({
   children,
   params,
@@ -33,6 +39,10 @@ export default async function VaultDetailLayout({
 
   if (!user) {
     redirect("/login");
+  }
+
+  if (!isLikelyUuid(id)) {
+    notFound();
   }
 
   const { data: vault } = await supabase

@@ -81,7 +81,7 @@ export function AppShell({
             Vaults
           </Link>
           <Link
-            href="/"
+            href="/landing"
             className="flex items-center gap-3 rounded-md px-3 py-2 text-on-surface-variant transition-colors hover:bg-surface-container/50 hover:text-on-surface"
           >
             <span className="material-symbols-outlined text-[18px]">home</span>

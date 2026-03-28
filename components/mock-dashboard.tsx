@@ -54,6 +54,19 @@ export function MockDashboard() {
           ))}
         </div>
       )}
+
+      <section
+        id="activity"
+        className="mt-12 scroll-mt-24 border-t border-outline-variant/15 pt-10"
+      >
+        <h2 className="mb-2 text-lg font-semibold text-on-surface">
+          Recent activity
+        </h2>
+        <p className="text-sm text-on-surface-variant">
+          Mock mode does not sync audit events. After you connect Supabase, vault
+          actions will appear in this section.
+        </p>
+      </section>
     </div>
   );
 }

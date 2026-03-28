@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { isMockMode } from "@/lib/config";
 import { encryptSecret } from "@/lib/encryption";
 import { saveMockVault } from "@/lib/mock/storage";
 import type { VaultRow } from "@/lib/types";
@@ -56,7 +57,7 @@ export function CreateVaultModal(props: CreateVaultModalProps = {}) {
       ).toISOString();
       const heartbeat_days = Math.max(1, Math.ceil(minutes / (60 * 24)));
 
-      if (process.env.NEXT_PUBLIC_MOCK_MODE === "true") {
+      if (isMockMode()) {
         const now = new Date().toISOString();
         const row: VaultRow = {
           id:
@@ -75,7 +76,17 @@ export function CreateVaultModal(props: CreateVaultModalProps = {}) {
           created_at: now,
           updated_at: now,
         };
-        saveMockVault(row);
+        try {
+          saveMockVault(row);
+        } catch (e) {
+          setError(
+            e instanceof Error && e.name === "QuotaExceededError"
+              ? "Browser storage is full or unavailable. Free space or disable private mode restrictions."
+              : "Could not save the vault in this browser.",
+          );
+          setLoading(false);
+          return;
+        }
         setOpen(false);
         form.reset();
         onCreated?.();
