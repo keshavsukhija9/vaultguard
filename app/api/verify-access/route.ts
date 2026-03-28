@@ -1,0 +1,59 @@
+import { createAdminClient } from "@/lib/supabase/admin";
+import { NextRequest, NextResponse } from "next/server";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: NextRequest) {
+  const token = request.nextUrl.searchParams.get("token");
+  if (!token) {
+    return NextResponse.json({ error: "Missing token" }, { status: 400 });
+  }
+
+  try {
+    const admin = createAdminClient();
+
+    const { data: row, error } = await admin
+      .from("access_tokens")
+      .select("id, vault_id, expires_at, used")
+      .eq("token", token)
+      .maybeSingle();
+
+    if (error || !row) {
+      return NextResponse.json({ error: "Invalid token" }, { status: 404 });
+    }
+
+    if (row.used) {
+      return NextResponse.json({ error: "Token already used" }, { status: 410 });
+    }
+
+    if (new Date(row.expires_at) < new Date()) {
+      return NextResponse.json({ error: "Token expired" }, { status: 410 });
+    }
+
+    const { data: vault, error: vErr } = await admin
+      .from("vaults")
+      .select(
+        "id, title, encrypted_secret, iv, salt, status, trusted_contact_email",
+      )
+      .eq("id", row.vault_id)
+      .single();
+
+    if (vErr || !vault) {
+      return NextResponse.json({ error: "Vault not found" }, { status: 404 });
+    }
+
+    await admin.from("access_tokens").update({ used: true }).eq("id", row.id);
+
+    return NextResponse.json({
+      vault: {
+        title: vault.title,
+        encrypted_secret: vault.encrypted_secret,
+        iv: vault.iv,
+        salt: vault.salt,
+      },
+    });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Server error";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
