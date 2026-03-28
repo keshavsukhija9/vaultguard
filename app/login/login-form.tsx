@@ -15,6 +15,22 @@ export function LoginForm() {
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
 
+  React.useEffect(() => {
+    const err = searchParams.get("error");
+    const msg = searchParams.get("message");
+    const details = searchParams.get("details");
+    if (err === "auth") {
+      setError(
+        msg ||
+          details ||
+          "Sign-in link failed. Try again or request a new confirmation email.",
+      );
+    }
+    if (err === "config") {
+      setError("App configuration error: check Supabase environment variables.");
+    }
+  }, [searchParams]);
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
