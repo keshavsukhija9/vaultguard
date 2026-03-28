@@ -1,5 +1,6 @@
 import { isMockMode } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server";
+import { isLikelyUuid } from "@/lib/uuid";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,9 @@ export async function GET(_request: Request, { params }: Ctx) {
   }
 
   const { id } = params;
+  if (!isLikelyUuid(id)) {
+    return NextResponse.json({ error: "Invalid vault id" }, { status: 400 });
+  }
   const supabase = await createClient();
   const {
     data: { user },
@@ -48,6 +52,9 @@ export async function PUT(request: Request, { params }: Ctx) {
   }
 
   const { id } = params;
+  if (!isLikelyUuid(id)) {
+    return NextResponse.json({ error: "Invalid vault id" }, { status: 400 });
+  }
   const supabase = await createClient();
   const {
     data: { user },
@@ -64,20 +71,23 @@ export async function PUT(request: Request, { params }: Ctx) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const updates: Record<string, string | number> = {};
+  const updates: Record<string, string | number | null> = {};
 
   if (typeof body.title === "string" && body.title.trim()) {
     updates.title = body.title.trim();
   }
   if (typeof body.trusted_contact_email === "string") {
     const e = body.trusted_contact_email.trim();
-    if (!e || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) {
+    if (!e) {
+      updates.trusted_contact_email = null;
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) {
       return NextResponse.json(
         { error: "Invalid trusted_contact_email" },
         { status: 400 },
       );
+    } else {
+      updates.trusted_contact_email = e;
     }
-    updates.trusted_contact_email = e;
   }
   if (typeof body.deadline === "string") {
     const d = new Date(body.deadline);
@@ -133,6 +143,9 @@ export async function DELETE(_request: Request, { params }: Ctx) {
   }
 
   const { id } = params;
+  if (!isLikelyUuid(id)) {
+    return NextResponse.json({ error: "Invalid vault id" }, { status: 400 });
+  }
   const supabase = await createClient();
   const {
     data: { user },

@@ -3,13 +3,8 @@ import { VaultMockShell } from "@/components/vault-mock-shell";
 import { isMockMode } from "@/lib/config";
 import { getMockUser } from "@/lib/mock/session";
 import { createClient } from "@/lib/supabase/server";
+import { isLikelyUuid } from "@/lib/uuid";
 import { notFound, redirect } from "next/navigation";
-
-function isLikelyUuid(id: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-    id,
-  );
-}
 
 export default async function VaultDetailLayout({
   children,

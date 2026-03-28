@@ -42,14 +42,20 @@ export async function processExpiredVaults(): Promise<{
     const token = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-    const { error: tokenError } = await admin.from("access_tokens").insert({
-      vault_id: vault.id,
-      token,
-      expires_at: expiresAt.toISOString(),
-    });
+    const { data: insertedAccess, error: tokenError } = await admin
+      .from("access_tokens")
+      .insert({
+        vault_id: vault.id,
+        token,
+        expires_at: expiresAt.toISOString(),
+      })
+      .select("id")
+      .single();
 
-    if (tokenError) {
-      errors.push(`Vault ${vault.id}: ${tokenError.message}`);
+    if (tokenError || !insertedAccess) {
+      errors.push(
+        `Vault ${vault.id}: ${tokenError?.message ?? "token insert failed"}`,
+      );
       continue;
     }
 
@@ -62,6 +68,7 @@ export async function processExpiredVaults(): Promise<{
     });
 
     if (!emailResult.success) {
+      await admin.from("access_tokens").delete().eq("id", insertedAccess.id);
       errors.push(
         `Vault ${vault.id}: email failed — ${emailResult.error ?? "unknown"}`,
       );

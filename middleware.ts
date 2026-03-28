@@ -1,5 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isMockMode } from "@/lib/config";
+import { evaluateMockRouteGate } from "@/lib/mock-route-gate";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 
 export async function middleware(request: NextRequest) {
@@ -7,17 +9,17 @@ export async function middleware(request: NextRequest) {
   const isProtected =
     path.startsWith("/dashboard") || path.startsWith("/vault");
   const isAuthPage = path === "/login" || path === "/signup";
-  const mock = process.env.NEXT_PUBLIC_MOCK_MODE === "true";
 
-  if (mock) {
+  if (isMockMode()) {
     const hasSession = request.cookies.get("vaultguard_mock")?.value === "1";
-    if (isProtected && !hasSession) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/login";
-      url.searchParams.set("next", path);
-      return NextResponse.redirect(url);
-    }
-    if (isAuthPage && hasSession) {
+    const gate = evaluateMockRouteGate(path, Boolean(hasSession));
+    if (gate.action === "redirect") {
+      if (gate.destination === "/login") {
+        const url = request.nextUrl.clone();
+        url.pathname = "/login";
+        url.searchParams.set("next", gate.nextPath ?? path);
+        return NextResponse.redirect(url);
+      }
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
     return NextResponse.next();

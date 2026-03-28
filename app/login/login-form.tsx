@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
+import { isSupabaseEnvReady } from "@/lib/supabase/env";
+import { isMockMode } from "@/lib/config";
 
 export function LoginForm() {
   const router = useRouter();
@@ -39,7 +41,7 @@ export function LoginForm() {
     const password = String(fd.get("password") ?? "");
     setLoading(true);
 
-    if (process.env.NEXT_PUBLIC_MOCK_MODE === "true") {
+    if (isMockMode()) {
       const res = await fetch("/api/mock/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -55,6 +57,14 @@ export function LoginForm() {
       }
       router.push(next);
       router.refresh();
+      return;
+    }
+
+    if (!isSupabaseEnvReady()) {
+      setLoading(false);
+      setError(
+        "Supabase is not configured. Set environment variables or use mock mode — see /setup.",
+      );
       return;
     }
 

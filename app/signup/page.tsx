@@ -7,14 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
+import { isMockMode } from "@/lib/config";
+import { isSupabaseEnvReady } from "@/lib/supabase/env";
 
 export default function SignupPage() {
   const router = useRouter();
   const [error, setError] = React.useState<string | null>(null);
   const [message, setMessage] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
-
-  const mock = process.env.NEXT_PUBLIC_MOCK_MODE === "true";
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -24,6 +24,13 @@ export default function SignupPage() {
     const email = String(fd.get("email") ?? "");
     const password = String(fd.get("password") ?? "");
     setLoading(true);
+    if (!isSupabaseEnvReady()) {
+      setLoading(false);
+      setError(
+        "Supabase is not configured. Use mock mode for local-only sign-in or add env vars — see /setup.",
+      );
+      return;
+    }
     const supabase = createClient();
     const origin = window.location.origin;
     const { error: signErr } = await supabase.auth.signUp({
@@ -42,7 +49,7 @@ export default function SignupPage() {
     router.refresh();
   }
 
-  if (mock) {
+  if (isMockMode()) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-surface-dim px-4">
         <div className="w-full max-w-md rounded-xl border border-outline-variant/15 bg-surface-container-low p-8 text-center shadow-2xl">
@@ -60,6 +67,33 @@ export default function SignupPage() {
           <Button asChild>
             <Link href="/login">Go to sign in</Link>
           </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isSupabaseEnvReady()) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-surface-dim px-4">
+        <div className="w-full max-w-md rounded-xl border border-outline-variant/15 bg-surface-container-low p-8 text-center shadow-2xl">
+          <div className="mb-4 flex justify-center">
+            <span className="h-8 w-8 rounded-sm bg-gradient-to-br from-primary to-primary-dim" />
+          </div>
+          <h1 className="mb-2 text-xl font-semibold text-on-surface">
+            Configuration required
+          </h1>
+          <p className="mb-6 text-sm text-on-surface-variant">
+            Add Supabase URL and anon key (or enable mock mode) before you can
+            create an account.
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <Button asChild>
+              <Link href="/setup">Setup</Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link href="/login">Sign in</Link>
+            </Button>
+          </div>
         </div>
       </div>
     );

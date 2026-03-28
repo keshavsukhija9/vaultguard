@@ -42,7 +42,17 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Vault not found" }, { status: 404 });
     }
 
-    await admin.from("access_tokens").update({ used: true }).eq("id", row.id);
+    const { data: claimed, error: claimErr } = await admin
+      .from("access_tokens")
+      .update({ used: true })
+      .eq("id", row.id)
+      .eq("used", false)
+      .select("id")
+      .maybeSingle();
+
+    if (claimErr || !claimed) {
+      return NextResponse.json({ error: "Token already used" }, { status: 410 });
+    }
 
     return NextResponse.json({
       vault: {
