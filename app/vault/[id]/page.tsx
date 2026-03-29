@@ -5,7 +5,7 @@ import { VaultManagePanel } from "@/components/vault-manage-panel";
 import { isMockMode } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server";
 import type { VaultRow } from "@/lib/types";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 export default async function VaultPage({
   params,
@@ -24,7 +24,7 @@ export default async function VaultPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    notFound();
+    redirect("/login");
   }
 
   const { data: vault } = await supabase

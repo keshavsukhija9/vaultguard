@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -13,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { isMockMode } from "@/lib/config";
+import { parseDeadlineMinutes } from "@/lib/deadline";
 import { encryptSecret } from "@/lib/encryption";
 import { saveMockVault } from "@/lib/mock/storage";
 import type { VaultRow } from "@/lib/types";
@@ -38,7 +40,7 @@ export function CreateVaultModal(props: CreateVaultModalProps = {}) {
     const secret = String(fd.get("secret") ?? "");
     const password = String(fd.get("password") ?? "");
     const trusted = String(fd.get("trusted_contact_email") ?? "").trim();
-    const minutes = Number(fd.get("deadline_minutes") ?? 1440);
+    const minutes = parseDeadlineMinutes(fd.get("deadline_minutes"), 1440);
 
     if (!title || !secret || !password || !trusted) {
       setError("Fill in title, secret, encryption password, and trusted email.");
@@ -143,9 +145,9 @@ export function CreateVaultModal(props: CreateVaultModalProps = {}) {
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create vault</DialogTitle>
-          <p className="text-sm text-on-surface-variant">
+          <DialogDescription>
             Secrets are encrypted in your browser before they reach the server.
-          </p>
+          </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={onSubmit}>
           <div>

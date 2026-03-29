@@ -17,10 +17,12 @@ function statusStyle(status: VaultRow["status"]) {
 
 export function VaultCard({ vault }: { vault: VaultRow }) {
   const deadline = new Date(vault.deadline);
-  const formatted = deadline.toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  const formatted = Number.isNaN(deadline.getTime())
+    ? "Invalid date"
+    : deadline.toLocaleString(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
 
   return (
     <Link

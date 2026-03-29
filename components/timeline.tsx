@@ -31,7 +31,10 @@ export function Timeline({
       <h3 className="mb-4 text-sm font-medium text-on-surface">Timeline</h3>
       <ul className="space-y-4">
         {defaultEvents.map((e, i) => (
-          <li key={i} className="relative flex gap-3 pl-1">
+          <li
+            key={`${e.label}-${e.time}-${i}`}
+            className="relative flex gap-3 pl-1"
+          >
             <div className="flex flex-col items-center">
               <span
                 className={

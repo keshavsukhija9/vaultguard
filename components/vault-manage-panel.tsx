@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -53,12 +54,18 @@ export function VaultManagePanel({
     e.preventDefault();
     setError(null);
     setMessage(null);
+    const emailTrim = trustedEmail.trim();
+    if (emailTrim && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim)) {
+      setError("Trusted contact must be a valid email or left empty to clear.");
+      return;
+    }
+    const trustedStored: string | null = emailTrim === "" ? null : emailTrim;
     setSaving(true);
     try {
       if (mock) {
         updateMockVault(vaultId, {
           title: title.trim(),
-          trusted_contact_email: trustedEmail.trim(),
+          trusted_contact_email: trustedStored,
         });
         setMessage("Saved.");
         router.refresh();
@@ -71,7 +78,7 @@ export function VaultManagePanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim(),
-          trusted_contact_email: trustedEmail.trim(),
+          trusted_contact_email: trustedStored,
         }),
       });
       const payload = await res.json().catch(() => ({}));
@@ -145,8 +152,11 @@ export function VaultManagePanel({
               type="email"
               value={trustedEmail}
               onChange={(e) => setTrustedEmail(e.target.value)}
-              required
+              placeholder="Optional for testing — empty clears stored contact"
             />
+            <p className="mt-1 text-[11px] text-on-surface-variant">
+              Leave blank to remove the contact (release email will be skipped until set again).
+            </p>
           </div>
           {error ? (
             <p className="text-sm text-error" role="alert">
@@ -173,9 +183,9 @@ export function VaultManagePanel({
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Delete this vault?</DialogTitle>
-                <p className="text-sm text-on-surface-variant">
+                <DialogDescription>
                   This removes the encrypted payload and cannot be undone.
-                </p>
+                </DialogDescription>
               </DialogHeader>
               <div className="flex justify-end gap-2 pt-2">
                 <Button

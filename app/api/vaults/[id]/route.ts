@@ -76,7 +76,9 @@ export async function PUT(request: Request, { params }: Ctx) {
   if (typeof body.title === "string" && body.title.trim()) {
     updates.title = body.title.trim();
   }
-  if (typeof body.trusted_contact_email === "string") {
+  if (body.trusted_contact_email === null) {
+    updates.trusted_contact_email = null;
+  } else if (typeof body.trusted_contact_email === "string") {
     const e = body.trusted_contact_email.trim();
     if (!e) {
       updates.trusted_contact_email = null;
