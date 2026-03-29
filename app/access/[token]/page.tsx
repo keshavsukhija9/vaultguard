@@ -67,12 +67,12 @@ export default function AccessPage() {
     };
   }, [token]);
 
-  function onDecrypt(e: React.FormEvent) {
+  async function onDecrypt(e: React.FormEvent) {
     e.preventDefault();
     setDecryptError(null);
     if (!vault) return;
     try {
-      const out = decryptSecret(
+      const out = await decryptSecret(
         vault.encrypted_secret,
         password,
         vault.iv,

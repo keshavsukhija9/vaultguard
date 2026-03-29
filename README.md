@@ -1,6 +1,6 @@
 # VaultGuard
 
-Time-locked secret sharing: **AES-256 (CryptoJS) in the browser**, optional **Supabase** for auth and data, **Resend** for release emails, and **Supabase Edge Functions** (or Vercel) to process expired vaults.
+Time-locked secret sharing: **AES-256 in the browser via the Web Crypto API** (wire-compatible with earlier CryptoJS vaults), optional **Supabase** for auth and data, **Resend** for release emails, and **Supabase Edge Functions** (or Vercel) to process expired vaults.
 
 ## Run without Supabase (finish this first)
 
@@ -69,6 +69,12 @@ npm run test      # Vitest (unit / contract)
 npm run test:e2e  # Playwright (install Chromium once: npm run test:e2e:install)
 ```
 
+**Optional Supabase smoke (local):** with mock mode off in `.env.local` and a real test user, run:
+
+`E2E_SUPABASE=1 E2E_SUPABASE_EMAIL=... E2E_SUPABASE_PASSWORD=... npm run test:e2e -- e2e/supabase-live.spec.ts`
+
+See **`SECURITY.md`** for threat model, non-goals, and operational notes.
+
 ## API
 
 | Method | Path | Purpose |
@@ -97,10 +103,12 @@ With Supabase enabled, creating a vault from the UI encrypts on the client, then
 
 ## Security notes
 
-- Plaintext and encryption passwords stay in the browser; the API only sees ciphertext, IV, and salt.
+- Plaintext and encryption passwords stay in the browser; the API only sees ciphertext, IV, and salt. **Web Crypto** is used for AES-CBC and PBKDF2; older ciphertext remains decryptable.
 - Do not put `SUPABASE_SERVICE_ROLE_KEY` in client code; it is used in `verify-access`, `trigger-release`, and the Edge function.
 - `access_tokens` has no public SELECT policy; verification goes through the API with the service role.
 - Mock mode is for **local development only**; do not ship `NEXT_PUBLIC_MOCK_MODE=true` to production.
+
+Fuller discussion: **`SECURITY.md`**.
 
 ## License
 

@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+/** When set, dev server uses `.env.local` only (run Supabase live smoke separately). */
+const useLiveSupabase = process.env.E2E_SUPABASE === "1";
+
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
@@ -18,7 +21,7 @@ export default defineConfig({
     timeout: 300_000,
     env: {
       ...process.env,
-      NEXT_PUBLIC_MOCK_MODE: "true",
+      ...(useLiveSupabase ? {} : { NEXT_PUBLIC_MOCK_MODE: "true" }),
     },
   },
 });

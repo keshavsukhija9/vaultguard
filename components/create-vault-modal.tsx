@@ -53,7 +53,7 @@ export function CreateVaultModal(props: CreateVaultModalProps = {}) {
 
     setLoading(true);
     try {
-      const { encrypted, iv, salt } = encryptSecret(secret, password);
+      const { encrypted, iv, salt } = await encryptSecret(secret, password);
       const deadline = new Date(
         Date.now() + Math.max(1, minutes) * 60 * 1000,
       ).toISOString();

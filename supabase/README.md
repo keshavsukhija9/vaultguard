@@ -32,7 +32,8 @@ Never expose the service role key to the client.
 ## Local CLI (optional)
 
 ```bash
-npx supabase link --project-ref <your-project-ref>
+npm run supabase:link
+# or: npx supabase@latest link --project-ref <your-project-ref>
 ```
 
 `config.toml` is tuned for local dev redirects; mirror the same callback URLs in the hosted project when not using CLI.

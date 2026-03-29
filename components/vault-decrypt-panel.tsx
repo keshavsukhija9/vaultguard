@@ -19,11 +19,11 @@ export function VaultDecryptPanel({ vault }: { vault: VaultRow }) {
   const [plain, setPlain] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
-  function onDecrypt(e: React.FormEvent) {
+  async function onDecrypt(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     try {
-      const out = decryptSecret(
+      const out = await decryptSecret(
         vault.encrypted_secret,
         password,
         vault.iv,
