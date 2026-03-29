@@ -22,10 +22,10 @@ If you open `/dashboard` without mock mode and without Supabase env vars, you ar
 
 ## Stack
 
-- Next.js 14 (App Router) on Vercel
+- Next.js 14 (App Router)
 - Supabase Auth + PostgreSQL (RLS) when not in mock mode
 - Resend for transactional email
-- `vercel.json`: 60s API timeout + security headers
+- Optional host config: `vercel.json` (API timeout + security headers) when you deploy
 
 ## Setup (with Supabase)
 
@@ -43,10 +43,14 @@ If you open `/dashboard` without mock mode and without Supabase env vars, you ar
    - `RESEND_API_KEY`, optional `RESEND_FROM`
    - `CRON_SECRET` (for `POST /api/trigger-release`)
 
-3. **Database** — in the Supabase SQL editor, run `supabase/schema.sql` (extensions, tables, RLS, profile trigger, indexes).
+3. **Database** — in the Supabase **SQL Editor**, run **`supabase/schema.sql`** end-to-end (new projects). It creates tables, RLS, the `profiles` trigger, indexes, and the **partial unique index** on `access_tokens (vault_id) WHERE used = false` so concurrent release jobs cannot double-insert tokens.  
+   If you upgraded from an older schema **without** that index, run **`supabase/migrations/20260329120000_unique_unused_access_token_per_vault.sql`** once.  
+   More detail: **`supabase/README.md`**.
 
-4. **Supabase Auth** — in the dashboard, add redirect URL:  
-   `https://<your-domain>/auth/callback` (and `http://localhost:3000/auth/callback` for local dev).
+4. **Supabase Auth** — **Authentication → URL configuration**: set **Site URL** to your app (e.g. `http://localhost:3000`) and add **Redirect URLs** including:
+   - `http://localhost:3000/auth/callback`
+   - `http://127.0.0.1:3000/auth/callback`
+   - `https://<your-domain>/auth/callback`
 
 5. **Edge function (recommended for cron)** — deploy `supabase/functions/check-expired-vaults` and configure secrets:
 
@@ -57,10 +61,12 @@ If you open `/dashboard` without mock mode and without Supabase env vars, you ar
 ## Scripts
 
 ```bash
-npm run dev    # local dev
-npm run build  # production build (set env vars as needed)
-npm run start  # run production server
+npm run dev       # local dev
+npm run build     # production build (set env vars as needed)
+npm run start     # run production server
 npm run lint
+npm run test      # Vitest (unit / contract)
+npm run test:e2e  # Playwright (install Chromium once: npm run test:e2e:install)
 ```
 
 ## API
@@ -87,7 +93,7 @@ With Supabase enabled, creating a vault from the UI encrypts on the client, then
      -H "x-cron-secret: YOUR_CRON_SECRET"
    ```
 
-4. Open the email link → **`/access/[token]`** → enter the encryption passphrase to decrypt.
+4. Open the email link → **`/access/[token]`** → enter the encryption passphrase to decrypt. After the link is used, the vault moves from **`expired`** to **`released`** in the database and an audit row is written.
 
 ## Security notes
 

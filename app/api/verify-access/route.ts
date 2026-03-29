@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
     const { data: vault, error: vErr } = await admin
       .from("vaults")
       .select(
-        "id, title, encrypted_secret, iv, salt, status, trusted_contact_email",
+        "id, user_id, title, encrypted_secret, iv, salt, status, trusted_contact_email",
       )
       .eq("id", row.vault_id)
       .single();
@@ -52,6 +52,25 @@ export async function GET(request: NextRequest) {
 
     if (claimErr || !claimed) {
       return NextResponse.json({ error: "Token already used" }, { status: 410 });
+    }
+
+    const { data: releasedRow, error: markReleasedErr } = await admin
+      .from("vaults")
+      .update({
+        status: "released",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", vault.id)
+      .eq("status", "expired")
+      .select("id")
+      .maybeSingle();
+
+    if (!markReleasedErr && releasedRow) {
+      await admin.from("audit_logs").insert({
+        user_id: vault.user_id,
+        vault_id: vault.id,
+        action: "vault_access_link_opened",
+      });
     }
 
     return NextResponse.json({
