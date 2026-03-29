@@ -62,14 +62,25 @@ serve(async (req) => {
       const token = crypto.randomUUID();
       const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-      const { error: tokenError } = await supabase.from("access_tokens").insert({
-        vault_id: vault.id,
-        token,
-        expires_at: expiresAt.toISOString(),
-      });
+      const { data: insertedAccess, error: tokenError } = await supabase
+        .from("access_tokens")
+        .insert({
+          vault_id: vault.id,
+          token,
+          expires_at: expiresAt.toISOString(),
+        })
+        .select("id")
+        .single();
 
       if (tokenError) {
+        if (tokenError.code === "23505") {
+          continue;
+        }
         console.error(tokenError);
+        continue;
+      }
+
+      if (!insertedAccess) {
         continue;
       }
 
@@ -94,13 +105,28 @@ serve(async (req) => {
       if (!res.ok) {
         const t = await res.text();
         console.error("Resend failed", res.status, t);
+        await supabase.from("access_tokens").delete().eq("id", insertedAccess.id);
         continue;
       }
 
-      await supabase
+      const { data: updatedVault, error: updateErr } = await supabase
         .from("vaults")
         .update({ status: "expired", updated_at: new Date().toISOString() })
-        .eq("id", vault.id);
+        .eq("id", vault.id)
+        .eq("status", "active")
+        .select("id")
+        .maybeSingle();
+
+      if (updateErr) {
+        console.error(updateErr);
+        await supabase.from("access_tokens").delete().eq("id", insertedAccess.id);
+        continue;
+      }
+
+      if (!updatedVault) {
+        await supabase.from("access_tokens").delete().eq("id", insertedAccess.id);
+        continue;
+      }
 
       await supabase.from("audit_logs").insert({
         user_id: vault.user_id,

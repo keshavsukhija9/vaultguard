@@ -1,4 +1,5 @@
 import { sendReleaseEmail } from "@/lib/email";
+import { isPostgresUniqueViolation } from "@/lib/pg-errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { VaultRow } from "@/lib/types";
 
@@ -52,10 +53,17 @@ export async function processExpiredVaults(): Promise<{
       .select("id")
       .single();
 
-    if (tokenError || !insertedAccess) {
+    if (tokenError) {
+      if (isPostgresUniqueViolation(tokenError)) {
+        continue;
+      }
       errors.push(
-        `Vault ${vault.id}: ${tokenError?.message ?? "token insert failed"}`,
+        `Vault ${vault.id}: ${tokenError.message ?? "token insert failed"}`,
       );
+      continue;
+    }
+    if (!insertedAccess) {
+      errors.push(`Vault ${vault.id}: token insert returned no row`);
       continue;
     }
 
@@ -75,13 +83,22 @@ export async function processExpiredVaults(): Promise<{
       continue;
     }
 
-    const { error: updateError } = await admin
+    const { data: updatedVault, error: updateError } = await admin
       .from("vaults")
       .update({ status: "expired", updated_at: new Date().toISOString() })
-      .eq("id", vault.id);
+      .eq("id", vault.id)
+      .eq("status", "active")
+      .select("id")
+      .maybeSingle();
 
     if (updateError) {
+      await admin.from("access_tokens").delete().eq("id", insertedAccess.id);
       errors.push(`Vault ${vault.id}: ${updateError.message}`);
+      continue;
+    }
+
+    if (!updatedVault) {
+      await admin.from("access_tokens").delete().eq("id", insertedAccess.id);
       continue;
     }
 

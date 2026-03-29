@@ -101,3 +101,8 @@ CREATE TRIGGER on_auth_user_created
 CREATE INDEX idx_vaults_deadline_status
   ON vaults(deadline, status)
   WHERE status = 'active';
+
+-- Concurrent cron / API workers: only one pending (unused) token per vault
+CREATE UNIQUE INDEX IF NOT EXISTS idx_access_tokens_one_unused_per_vault
+  ON access_tokens (vault_id)
+  WHERE used = false;
