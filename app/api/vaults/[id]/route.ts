@@ -1,5 +1,6 @@
 import { isMockMode } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server";
+import { applyTrustedContactFromPutBody } from "@/lib/vault-put-trusted";
 import { isLikelyUuid } from "@/lib/uuid";
 import { NextResponse } from "next/server";
 
@@ -76,20 +77,12 @@ export async function PUT(request: Request, { params }: Ctx) {
   if (typeof body.title === "string" && body.title.trim()) {
     updates.title = body.title.trim();
   }
-  if (body.trusted_contact_email === null) {
-    updates.trusted_contact_email = null;
-  } else if (typeof body.trusted_contact_email === "string") {
-    const e = body.trusted_contact_email.trim();
-    if (!e) {
-      updates.trusted_contact_email = null;
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) {
-      return NextResponse.json(
-        { error: "Invalid trusted_contact_email" },
-        { status: 400 },
-      );
-    } else {
-      updates.trusted_contact_email = e;
-    }
+  const trustedRes = applyTrustedContactFromPutBody(updates, body);
+  if (!trustedRes.ok) {
+    return NextResponse.json(
+      { error: trustedRes.error },
+      { status: trustedRes.status },
+    );
   }
   if (typeof body.deadline === "string") {
     const d = new Date(body.deadline);
